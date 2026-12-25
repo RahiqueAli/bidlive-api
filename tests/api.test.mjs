@@ -38,3 +38,9 @@ test("profile rejects unusable user IDs before querying Postgres", async () => {
     assert.deepEqual(await response.json(), { message: "Invalid or expired token" });
   }
 });
+
+test("readiness reports unavailability without exposing database details", async () => {
+  const response = await fetch(api + "/readyz");
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { status: "unavailable" });
+});

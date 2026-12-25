@@ -67,7 +67,7 @@ export default function Sell() {
         {field("delay", "Starts in (min)", "0", 6, true)}
         {field("duration", "Duration (min)", "60", 6, true)}
       </View>
-      <Text style={styles.hint}>Bids must increase by at least $1. The highest bid wins at closing.</Text>
+      <Text style={styles.hint}>Bids must increase by at least $1. The highest bid wins at closing. Arrange shipping and collect cash on delivery. Include delivery costs in the starting price.</Text>
       {!!error && <Text accessibilityRole="alert" style={styles.back}>{error}</Text>}
       <Pressable disabled={busy} onPress={submit} style={styles.button}>
         <Text style={styles.submit}>{busy ? "Publishing…" : "Publish auction"}</Text>

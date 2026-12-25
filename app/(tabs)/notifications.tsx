@@ -9,6 +9,7 @@ import { useColors } from "@/hooks/useColors";
 
 const getNotificationIcon = (type: NotificationType) => {
   switch (type) {
+    case "order": return "package";
     case "outbid": return "alert-triangle";
     case "auction_won": return "award";
     case "auction_ending": return "clock";
@@ -41,7 +42,9 @@ export default function NotificationsScreen() {
       await markRead.mutateAsync({ id: notification.id });
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
     }
-    if (notification.auctionId) {
+    if (notification.type === "order") {
+      router.push({ pathname: "/orders", params: { id: notification.auctionId } });
+    } else if (notification.auctionId) {
       router.push(`/auction/${notification.auctionId}`);
     }
   };

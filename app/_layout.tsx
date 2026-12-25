@@ -40,6 +40,7 @@ function RootLayoutNav() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="auction/[id]" />
         <Stack.Screen name="sell" />
+        <Stack.Screen name="orders" />
       </Stack.Protected>
     </Stack>
   );

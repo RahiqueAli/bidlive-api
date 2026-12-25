@@ -44,14 +44,14 @@ export function AuctionCard({ auction, isWishlisted, onToggleWishlist, style }: 
         )}
         <Pressable 
           style={styles.wishlistBtn}
-          onPress={handleWishlistPress}
+          accessibilityLabel={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+          onPress={event => { event.stopPropagation(); handleWishlistPress(); }}
           hitSlop={8}
         >
           <Feather 
             name="heart" 
             size={20} 
             color={isWishlisted ? colors.destructive : "#FFFFFF"} 
-            style={isWishlisted && styles.wishlistIconActive}
           />
         </Pressable>
       </View>
@@ -78,8 +78,8 @@ export function AuctionCard({ auction, isWishlisted, onToggleWishlist, style }: 
             <Text style={[styles.bidAmount, { color: colors.primary }]}>${auction.currentBid.toLocaleString()}</Text>
           </View>
           <View style={styles.timerContainer}>
-            <Text style={[styles.label, { color: colors.mutedForeground, textAlign: "right" }]}>Ends in</Text>
-            <CountdownTimer endTime={auction.endTime} />
+            <Text style={[styles.label, { color: colors.mutedForeground, textAlign: "right" }]}>{auction.status === "upcoming" ? "Starts in" : isLive ? "Ends in" : "Closed"}</Text>
+            <CountdownTimer endTime={auction.status === "upcoming" ? auction.startTime : auction.endTime} />
           </View>
         </View>
       </View>
@@ -133,9 +133,6 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.4)",
     justifyContent: "center",
     alignItems: "center",
-  },
-  wishlistIconActive: {
-    fill: "#EF4444", // Assuming destructive is red
   },
   content: {
     padding: 16,

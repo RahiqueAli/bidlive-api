@@ -1,6 +1,6 @@
-import React, { useEffect, useState, useRef } from "react";
-import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, Alert, ScrollView } from "react-native";
-import { useLocalSearchParams, Stack, router } from "expo-router";
+import React, { useState } from "react";
+import { View, Text, StyleSheet, Pressable, ActivityIndicator, ScrollView } from "react-native";
+import { useLocalSearchParams, router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { Feather } from "@expo/vector-icons";
@@ -9,7 +9,7 @@ import { useGetAuction, useGetAuctionBids, usePlaceBid } from "@workspace/api-cl
 import { useQueryClient } from "@tanstack/react-query";
 import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/context/AuthContext";
-import { useSocket } from "@/context/SocketContext";
+
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { BidModal } from "@/components/BidModal";
 
@@ -18,76 +18,32 @@ export default function AuctionDetailScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { joinAuction, leaveAuction, placeBid: socketPlaceBid, onBidUpdated, onAuctionEnded } = useSocket();
+  const [error, setError] = useState("");
   const queryClient = useQueryClient();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [isPlacingBid, setIsPlacingBid] = useState(false);
   
-  const { data: auction, isLoading } = useGetAuction(id, { query: { enabled: !!id } });
-  const { data: bids, isLoading: isLoadingBids, refetch: refetchBids } = useGetAuctionBids(id, { limit: 10 }, { query: { enabled: !!id } });
+  const { data: auction, isLoading, refetch } = useGetAuction(id, { query: { enabled: !!id } });
+  const { data: bids, isLoading: isLoadingBids } = useGetAuctionBids(id, { limit: 10 }, { query: { enabled: !!id } });
   const placeBidMutation = usePlaceBid();
-
-  const lastBidRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (!id) return;
-    joinAuction(id);
-
-    const unsubscribeBid = onBidUpdated((payload) => {
-      if (payload.auctionId === id) {
-        queryClient.setQueryData([`/api/auctions/${id}`], (old: any) => {
-          if (!old) return old;
-          return {
-            ...old,
-            currentBid: payload.currentBid,
-            highestBidderId: payload.highestBidderId,
-            highestBidderName: payload.highestBidderName,
-            bidCount: old.bidCount + 1,
-          };
-        });
-        refetchBids();
-        
-        // Haptic feedback logic
-        if (user && payload.highestBidderId !== user.id && auction && auction.highestBidderId === user.id) {
-          // You just got outbid
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        } else if (user && payload.highestBidderId === user.id) {
-          // You just placed the winning bid
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        }
-      }
-    });
-
-    const unsubscribeEnd = onAuctionEnded((payload) => {
-      if (payload.auctionId === id) {
-        queryClient.invalidateQueries({ queryKey: [`/api/auctions/${id}`] });
-        if (user && payload.winnerId === user.id) {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        }
-      }
-    });
-
-    return () => {
-      leaveAuction(id);
-      unsubscribeBid();
-      unsubscribeEnd();
-    };
-  }, [id, joinAuction, leaveAuction, onBidUpdated, onAuctionEnded, queryClient, refetchBids, user, auction]);
 
   const handlePlaceBid = async (amount: number) => {
     if (!id || !auction) return;
     try {
       setIsPlacingBid(true);
       
-      // Use socket directly as per spec if API takes longer, or use API mutation
+      setError("");
       await placeBidMutation.mutateAsync({ id, data: { amount } });
-      socketPlaceBid(id, amount);
-      
+      for (const key of ["/api/auctions", "/api/auctions/" + id, "/api/auctions/" + id + "/bids",
+          "/api/auctions/wishlist", "/api/auth/me"]) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
       setModalVisible(false);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     } catch (e: any) {
-      Alert.alert("Bid Failed", e?.message || "Could not place bid");
+      setError(e?.message || "Could not place bid");
+      void refetch();
     } finally {
       setIsPlacingBid(false);
     }
@@ -96,7 +52,8 @@ export default function AuctionDetailScreen() {
   if (isLoading || !auction) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        {isLoading ? <ActivityIndicator size="large" color={colors.primary} /> :
+          <Pressable onPress={() => router.replace("/(tabs)")}><Text style={{color: colors.primary}}>Listing unavailable · Return home</Text></Pressable>}
       </View>
     );
   }
@@ -105,20 +62,16 @@ export default function AuctionDetailScreen() {
   const hasBid = user && bids && bids.some(b => b.userId === user.id);
   const isOutbid = hasBid && !isWinning;
   const isLive = auction.status === "active";
+  const canBid = isLive && auction.sellerId !== user?.id;
   const isEnded = auction.status === "ended";
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Stack.Screen options={{ 
-        headerTransparent: true, 
-        headerTitle: "",
-        headerTintColor: "#FFF",
-        headerLeft: () => (
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <Feather name="arrow-left" size={24} color="#FFF" />
-          </Pressable>
-        )
-      }} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Back"
+        onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")}
+        style={[styles.backBtn, { top: insets.top + 8 }]}>
+        <Feather name="arrow-left" size={24} color="#FFF" />
+      </Pressable>
 
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}>
         <View style={styles.imageContainer}>
@@ -143,6 +96,10 @@ export default function AuctionDetailScreen() {
             </View>
           )}
 
+          {isEnded && <Text style={{ color: colors.primary, fontSize: 17, marginBottom: 12 }}>
+            {isWinning ? "You won this auction!" : auction.highestBidderName ? "Winner · " + auction.highestBidderName : "Closed without bids"}
+          </Text>}
+          <Text style={{ color: colors.mutedForeground, marginBottom: 12 }}>Listed by {auction.sellerName}</Text>
           <View style={styles.metaRow}>
             <View style={[styles.pill, { backgroundColor: colors.secondary }]}>
               <Text style={[styles.pillText, { color: colors.mutedForeground }]}>{auction.condition.replace('_', ' ')}</Text>
@@ -160,13 +117,13 @@ export default function AuctionDetailScreen() {
               <View>
                 <Text style={[styles.bidLabel, { color: colors.mutedForeground }]}>Current Bid</Text>
                 <Text style={[styles.currentBid, { color: colors.primary }]}>${auction.currentBid.toLocaleString()}</Text>
-                <Text style={[styles.bidCount, { color: colors.mutedForeground }]}>{auction.bidCount} bids</Text>
+                <Text style={[styles.bidCount, { color: colors.mutedForeground }]}>{auction.bidCount} {auction.bidCount === 1 ? "bid" : "bids"}</Text>
               </View>
               <View style={styles.timerWrapper}>
                 <Text style={[styles.bidLabel, { color: colors.mutedForeground, textAlign: "right" }]}>
-                  {isEnded ? "Ended" : "Time Left"}
+                  {isEnded ? "Ended" : isLive ? "Time Left" : "Starts in"}
                 </Text>
-                <CountdownTimer endTime={auction.endTime} size="large" />
+                <CountdownTimer endTime={auction.status === "upcoming" ? auction.startTime : auction.endTime} size="large" />
               </View>
             </View>
           </View>
@@ -202,11 +159,11 @@ export default function AuctionDetailScreen() {
         </View>
       </ScrollView>
 
-      {isLive && (
+      {canBid && (
         <View style={[styles.bottomBar, { backgroundColor: colors.card, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, 16) }]}>
           <Pressable 
             style={[styles.placeBidBtn, { backgroundColor: colors.primary }]}
-            onPress={() => setModalVisible(true)}
+            onPress={() => { setError(""); setModalVisible(true); }}
           >
             <Text style={[styles.placeBidText, { color: colors.primaryForeground }]}>Place Bid</Text>
           </Pressable>
@@ -214,7 +171,8 @@ export default function AuctionDetailScreen() {
       )}
 
       <BidModal
-        visible={modalVisible}
+        visible={modalVisible && canBid}
+        error={error}
         onClose={() => setModalVisible(false)}
         currentBid={auction.currentBid}
         onPlaceBid={handlePlaceBid}
@@ -240,8 +198,9 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.5)",
     justifyContent: "center",
     alignItems: "center",
-    marginLeft: 16,
-    marginTop: 8,
+    position: "absolute",
+    zIndex: 1,
+    left: 16,
   },
   imageContainer: {
     width: "100%",

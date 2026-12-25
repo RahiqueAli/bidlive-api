@@ -1,5 +1,8 @@
+import { router } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { apiFetch } from "@workspace/api-client-react";
 import React from "react";
-import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
+import { View, Text, StyleSheet, Pressable, ScrollView, TextInput } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@/context/AuthContext";
@@ -10,6 +13,18 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
 
+  const cache = useQueryClient();
+  const [editing, setEditing] = React.useState(false);
+  const [name, setName] = React.useState("");
+  const [error, setError] = React.useState("");
+  async function updateName() {
+    if (!name.trim()) return setError("Enter your name");
+    try {
+      await apiFetch("/api/auth/me", { method: "PATCH", body: JSON.stringify({ name }) });
+      setEditing(false);
+      void cache.invalidateQueries();
+    } catch { setError("Could not update your name"); }
+  }
   if (!user) return null;
 
   const initials = user.name ? user.name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2) : '?';
@@ -39,22 +54,28 @@ export default function ProfileScreen() {
 
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Settings</Text>
+        {editing && <View style={{ gap: 10, marginBottom: 18 }}>
+          <TextInput accessibilityLabel="Display name" value={name} onChangeText={setName} maxLength={80}
+            style={{ backgroundColor: colors.input, color: colors.foreground, padding: 14, borderRadius: 10 }} />
+          {!!error && <Text style={{ color: colors.destructive }}>{error}</Text>}
+          <Pressable onPress={updateName}><Text style={{ color: colors.primary }}>Save name</Text></Pressable>
+        </View>}
         <View style={[styles.settingsList, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Pressable style={[styles.settingItem, { borderBottomColor: colors.border }]}>
+          <Pressable onPress={() => { setName(user.name); setEditing(!editing); setError(""); }} style={[styles.settingItem, { borderBottomColor: colors.border }]}>
             <View style={styles.settingItemLeft}>
               <Feather name="user" size={20} color={colors.foreground} />
               <Text style={[styles.settingText, { color: colors.foreground }]}>Edit Profile</Text>
             </View>
             <Feather name="chevron-right" size={20} color={colors.mutedForeground} />
           </Pressable>
-          <Pressable style={[styles.settingItem, { borderBottomColor: colors.border }]}>
+          <Pressable onPress={() => router.push("/sell")} style={[styles.settingItem, { borderBottomColor: colors.border }]}>
             <View style={styles.settingItemLeft}>
-              <Feather name="credit-card" size={20} color={colors.foreground} />
-              <Text style={[styles.settingText, { color: colors.foreground }]}>Payment Methods</Text>
+              <Feather name="plus-circle" size={20} color={colors.foreground} />
+              <Text style={[styles.settingText, { color: colors.foreground }]}>List an item</Text>
             </View>
             <Feather name="chevron-right" size={20} color={colors.mutedForeground} />
           </Pressable>
-          <Pressable style={[styles.settingItem, { borderBottomColor: colors.border }]}>
+          <Pressable onPress={() => router.push("/(tabs)/notifications")} style={[styles.settingItem, { borderBottomColor: colors.border }]}>
             <View style={styles.settingItemLeft}>
               <Feather name="bell" size={20} color={colors.foreground} />
               <Text style={[styles.settingText, { color: colors.foreground }]}>Notifications</Text>

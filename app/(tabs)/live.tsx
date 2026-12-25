@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet, FlatList, ActivityIndicator, RefreshControl } from "react-native";
+import { View, Text, StyleSheet, FlatList, ActivityIndicator, RefreshControl, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useListAuctions, useGetWishlist, useAddToWishlist, useRemoveFromWishlist } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -12,7 +12,7 @@ export default function LiveScreen() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   
-  const { data, isLoading, refetch, isRefetching } = useListAuctions({ status: "active", limit: 50 });
+  const { data, isLoading, isError, refetch, isRefetching } = useListAuctions({ status: "active", limit: 50 });
   const { data: wishlistItems } = useGetWishlist();
   
   const addWishlist = useAddToWishlist();
@@ -38,7 +38,11 @@ export default function LiveScreen() {
         <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>Auctions ending soon</Text>
       </View>
 
-      {isLoading ? (
+      {isError ? (
+        <Pressable onPress={() => refetch()} style={styles.center}>
+          <Text style={{ color: colors.primary }}>Could not load auctions. Tap to retry.</Text>
+        </Pressable>
+      ) : isLoading ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>

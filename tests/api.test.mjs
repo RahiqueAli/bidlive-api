@@ -30,7 +30,7 @@ test("profile requires a bearer token", async () => {
 
 test("profile rejects unusable user IDs before querying Postgres", async () => {
   for (const sub of [undefined, null, false, 0, -1, 1.5, 2147483648, "", "1e2", "abc"]) {
-    const token = jwt.sign({ sub }, process.env.SESSION_SECRET);
+    const token = jwt.sign({ sub }, process.env.SESSION_SECRET, { expiresIn: "1h" });
     const response = await fetch(`${api}/auth/me`, {
       headers: { authorization: `Bearer ${token}` },
     });

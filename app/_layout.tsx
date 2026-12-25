@@ -15,24 +15,32 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { setBaseUrl, setAuthTokenGetter } from "@workspace/api-client-react";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { AuthProvider, tokenRef } from "@/context/AuthContext";
+import { apiOrigin } from "@/constants/api";
+import { AuthProvider, tokenRef, useAuth } from "@/context/AuthContext";
 import { SocketProvider } from "@/context/SocketContext";
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
 
-setBaseUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}`);
+setBaseUrl(apiOrigin);
 setAuthTokenGetter(() => tokenRef.current);
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
 
 function RootLayoutNav() {
+  const { isAuthenticated, isLoading } = useAuth();
+  if (isLoading) return null;
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
-      <Stack.Screen name="(auth)" />
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="auction/[id]" />
+      <Stack.Protected guard={!isAuthenticated}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={isAuthenticated}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="auction/[id]" />
+        <Stack.Screen name="sell" />
+      </Stack.Protected>
     </Stack>
   );
 }

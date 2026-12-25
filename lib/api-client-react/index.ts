@@ -15,7 +15,7 @@ export function setAuthTokenGetter(getter: () => string | null) {
   _authTokenGetter = getter;
 }
 
-async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
+export async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   const token = _authTokenGetter?.();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -40,7 +40,7 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
 // ============================================================
 
 export interface User {
-  id: string;
+  id: number;
   name: string;
   email: string;
   totalBids: number;
@@ -58,12 +58,12 @@ export interface Auction {
   startingBid: number;
   currentBid: number;
   bidCount: number;
-  highestBidderId: string | null;
+  highestBidderId: number | null;
   highestBidderName: string | null;
   status: "active" | "upcoming" | "ended";
   startTime: string;
   endTime: string;
-  sellerId: string;
+  sellerId: number;
   sellerName: string;
   createdAt: string;
 }
@@ -71,7 +71,7 @@ export interface Auction {
 export interface Bid {
   id: string;
   auctionId: string;
-  userId: string;
+  userId: number;
   userName: string;
   amount: number;
   createdAt: string;
@@ -85,7 +85,7 @@ export interface AuctionStats {
 
 export interface Notification {
   id: string;
-  userId: string;
+  userId: number;
   type: NotificationType;
   title: string;
   message: string;
@@ -118,7 +118,7 @@ export function useGetMe(options?: { query?: Partial<UseQueryOptions<User>> }) {
 export function useLogin() {
   return useMutation({
     mutationFn: (data: { email: string; password: string }) =>
-      apiFetch<{ token: string; user: User }>("/api/auth/login", {
+      apiFetch<{ token: string; user: Pick<User, "name" | "id" | "email"> }>("/api/auth/login", {
         method: "POST",
         body: JSON.stringify(data),
       }),
@@ -128,7 +128,7 @@ export function useLogin() {
 export function useRegister() {
   return useMutation({
     mutationFn: (data: { name: string; email: string; password: string }) =>
-      apiFetch<{ token: string; user: User }>("/api/auth/register", {
+      apiFetch<{ token: string; user: Pick<User, "name" | "id" | "email"> }>("/api/auth/register", {
         method: "POST",
         body: JSON.stringify(data),
       }),
@@ -146,7 +146,7 @@ interface ListAuctionsParams {
   limit?: number;
 }
 
-export function useListAuctions(params?: ListAuctionsParams, options?: { query?: Partial<UseQueryOptions> }) {
+export function useListAuctions(params?: ListAuctionsParams, options?: { query?: Partial<UseQueryOptions<{ auctions: Auction[] }>> }) {
   const searchParams = new URLSearchParams();
   if (params?.search) searchParams.set("search", params.search);
   if (params?.status) searchParams.set("status", params.status);
@@ -158,6 +158,7 @@ export function useListAuctions(params?: ListAuctionsParams, options?: { query?:
 
   return useQuery<{ auctions: Auction[] }>({
     queryKey: ["/api/auctions", params],
+    refetchInterval: 15000,
     queryFn: () => apiFetch<{ auctions: Auction[] }>(path),
     ...options?.query,
   });
@@ -166,6 +167,7 @@ export function useListAuctions(params?: ListAuctionsParams, options?: { query?:
 export function useGetAuction(id: string, options?: { query?: Partial<UseQueryOptions<Auction>> }) {
   return useQuery<Auction>({
     queryKey: [`/api/auctions/${id}`],
+    refetchInterval: 5000,
     queryFn: () => apiFetch<Auction>(`/api/auctions/${id}`),
     ...options?.query,
   });
@@ -246,6 +248,7 @@ export function useRemoveFromWishlist() {
 export function useGetNotifications() {
   return useQuery<Notification[]>({
     queryKey: ["/api/notifications"],
+    refetchInterval: 30000,
     queryFn: () => apiFetch<Notification[]>("/api/notifications"),
   });
 }

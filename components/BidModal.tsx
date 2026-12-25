@@ -10,24 +10,27 @@ interface BidModalProps {
   currentBid: number;
   onPlaceBid: (amount: number) => Promise<void>;
   isLoading: boolean;
+  error?: string;
 }
 
-export function BidModal({ visible, onClose, currentBid, onPlaceBid, isLoading }: BidModalProps) {
+export function BidModal({ visible, onClose, currentBid, onPlaceBid, isLoading, error }: BidModalProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [amount, setAmount] = useState("");
 
-  const minBid = currentBid + 1;
+  const minBid = Math.round(currentBid * 100 + 100) / 100;
+  const invalid = !/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) < minBid;
+  React.useEffect(() => { if (visible) setAmount(""); }, [visible]);
 
   const handleSubmit = () => {
     const val = Number(amount);
-    if (!isNaN(val) && val >= minBid) {
+    if (!invalid) {
       onPlaceBid(val);
     }
   };
 
   const handleQuickBid = (increment: number) => {
-    onPlaceBid(currentBid + increment);
+    onPlaceBid(Math.round((currentBid + increment) * 100) / 100);
   };
 
   return (
@@ -55,6 +58,7 @@ export function BidModal({ visible, onClose, currentBid, onPlaceBid, isLoading }
               <Text style={[styles.label, { color: colors.mutedForeground }]}>Current Bid</Text>
               <Text style={[styles.currentBidText, { color: colors.primary }]}>${currentBid.toLocaleString()}</Text>
 
+              {!!error && <Text accessibilityRole="alert" style={{ color: colors.destructive }}>{error}</Text>}
               <View style={styles.quickBids}>
                 {[10, 50, 100].map(inc => (
                   <Pressable 
@@ -85,10 +89,10 @@ export function BidModal({ visible, onClose, currentBid, onPlaceBid, isLoading }
                 style={[
                   styles.submitBtn, 
                   { backgroundColor: colors.primary },
-                  (isLoading || (amount && Number(amount) < minBid)) && { opacity: 0.5 }
+                  (isLoading || invalid) && { opacity: 0.5 }
                 ]}
                 onPress={handleSubmit}
-                disabled={isLoading || (amount && Number(amount) < minBid)}
+                disabled={isLoading || invalid}
               >
                 {isLoading ? (
                   <ActivityIndicator color={colors.primaryForeground} />

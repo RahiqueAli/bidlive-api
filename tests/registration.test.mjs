@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
@@ -40,13 +41,7 @@ test("simultaneous registrations create one account and return one conflict", {
   created = true;
   const result = await pool.query("SELECT current_schema() AS name");
   assert.equal(result.rows[0].name, schema);
-  await pool.query(`CREATE TABLE ${schema}.users (
-    id serial PRIMARY KEY,
-    name text NOT NULL,
-    email text NOT NULL UNIQUE,
-    password_hash text NOT NULL,
-    created_at timestamp NOT NULL DEFAULT now()
-  )`);
+  await pool.query(await readFile(new URL("../migrations/001_market.sql", import.meta.url), "utf8"));
 
   const base = `http://127.0.0.1:${server.address().port}/api/auth`;
   const name = "Test Bidder";
@@ -97,13 +92,17 @@ test("simultaneous registrations create one account and return one conflict", {
 
   const login = await post("/login", { email, password });
   assert.equal(login.status, 200);
-  const stringToken = jwt.sign({ sub: String(user.id) }, process.env.SESSION_SECRET);
+  const stringToken = jwt.sign({ sub: String(user.id) }, process.env.SESSION_SECRET, { expiresIn: "1h" });
   for (const bearer of [token, (await login.json()).token, stringToken]) {
     const profile = await fetch(base + "/me", {
       headers: { authorization: `Bearer ${bearer}` },
       signal: AbortSignal.timeout(3000),
     });
     assert.equal(profile.status, 200);
-    assert.deepEqual(await profile.json(), user);
+    const { createdAt, totalBids, auctionsWon, ...identity } = await profile.json();
+    assert.deepEqual(identity, user);
+    assert.equal(totalBids, 0);
+    assert.equal(auctionsWon, 0);
+    assert.ok(createdAt);
   }
 });

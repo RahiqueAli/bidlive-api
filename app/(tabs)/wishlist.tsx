@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet, FlatList, ActivityIndicator, RefreshControl } from "react-native";
+import { View, Text, StyleSheet, FlatList, ActivityIndicator, RefreshControl, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useGetWishlist, useRemoveFromWishlist } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -12,7 +12,7 @@ export default function WishlistScreen() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   
-  const { data, isLoading, refetch, isRefetching } = useGetWishlist();
+  const { data, isLoading, isError, refetch, isRefetching } = useGetWishlist();
   const removeWishlist = useRemoveFromWishlist();
 
   const handleRemoveWishlist = async (auctionId: string) => {
@@ -26,7 +26,11 @@ export default function WishlistScreen() {
         <Text style={[styles.title, { color: colors.foreground }]}>Wishlist</Text>
       </View>
 
-      {isLoading ? (
+      {isError ? (
+        <Pressable onPress={() => refetch()} style={styles.center}>
+          <Text style={{ color: colors.primary }}>Could not load wishlist. Tap to retry.</Text>
+        </Pressable>
+      ) : isLoading ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
@@ -47,7 +51,7 @@ export default function WishlistScreen() {
           }
           renderItem={({ item }) => (
             <AuctionCard 
-              auction={item as any} // Cast is needed because the schema returned by useGetWishlist might slightly differ from Auction depending on the API but typically represents the same data
+              auction={item}
               isWishlisted={true}
               onToggleWishlist={handleRemoveWishlist}
             />

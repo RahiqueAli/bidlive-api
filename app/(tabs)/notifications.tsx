@@ -32,7 +32,7 @@ export default function NotificationsScreen() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   
-  const { data, isLoading, refetch, isRefetching } = useGetNotifications();
+  const { data, isLoading, isError, refetch, isRefetching } = useGetNotifications();
   const markRead = useMarkNotificationRead();
   const markAllRead = useMarkAllNotificationsRead();
 
@@ -64,7 +64,11 @@ export default function NotificationsScreen() {
         )}
       </View>
 
-      {isLoading ? (
+      {isError ? (
+        <Pressable onPress={() => refetch()} style={styles.center}>
+          <Text style={{ color: colors.primary }}>Could not load alerts. Tap to retry.</Text>
+        </Pressable>
+      ) : isLoading ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>

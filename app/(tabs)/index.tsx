@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import React, { useState } from "react";
 import { View, Text, StyleSheet, FlatList, ActivityIndicator, Pressable, RefreshControl, TextInput } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -32,7 +33,7 @@ export default function HomeScreen() {
     limit: 20,
   };
 
-  const { data, isLoading, refetch, isRefetching } = useListAuctions(queryParams);
+  const { data, isLoading, isError, refetch, isRefetching } = useListAuctions(queryParams);
   const { data: wishlistItems } = useGetWishlist();
   
   const addWishlist = useAddToWishlist();
@@ -53,6 +54,9 @@ export default function HomeScreen() {
       <View style={[styles.header, { paddingTop: insets.top + 16, backgroundColor: colors.card }]}>
         <View style={styles.topBar}>
           <Text style={[styles.logo, { color: colors.primary }]}>BidLive</Text>
+          <Pressable onPress={() => router.push("/sell")} style={{ paddingHorizontal: 16, paddingVertical: 9, borderRadius: 22, backgroundColor: colors.primary }}>
+            <Text style={{ color: colors.background, fontWeight: "800", fontSize: 15 }}>+ List an item</Text>
+          </Pressable>
         </View>
         
         <View style={styles.searchContainer}>
@@ -129,7 +133,11 @@ export default function HomeScreen() {
         )}
       </View>
 
-      {isLoading ? (
+      {isError ? (
+        <Pressable onPress={() => refetch()} style={styles.center}>
+          <Text style={{ color: colors.primary }}>Could not load auctions. Tap to retry.</Text>
+        </Pressable>
+      ) : isLoading ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>

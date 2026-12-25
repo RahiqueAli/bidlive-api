@@ -5,7 +5,9 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
-    "dev": "node build.mjs && node --enable-source-maps ./dist/index.mjs"
+    "dev": "node build.mjs && node --enable-source-maps ./dist/index.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "tsc --outDir dist/testing && node --test"
   },
   "dependencies": {
     "bcryptjs": "2.4.3",

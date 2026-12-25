@@ -1,0 +1,22 @@
+FROM node:24-bookworm-slim AS build
+WORKDIR /app
+ENV EXPO_NO_TELEMETRY=1 CI=1
+COPY package*.json ./
+COPY lib/api-client-react ./lib/api-client-react
+RUN npm ci --include=dev --no-audit --no-fund
+COPY . .
+RUN npm run build && npm run build:web -- --max-workers 2
+
+FROM node:24-bookworm-slim
+WORKDIR /app
+ENV NODE_ENV=production PORT=10000
+COPY package*.json ./
+COPY lib/api-client-react ./lib/api-client-react
+RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/web-dist ./web-dist
+COPY scripts ./scripts
+COPY migrations ./migrations
+USER node
+EXPOSE 10000
+CMD ["node", "dist/index.mjs"]

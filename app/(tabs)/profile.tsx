@@ -68,6 +68,13 @@ export default function ProfileScreen() {
             </View>
             <Feather name="chevron-right" size={20} color={colors.mutedForeground} />
           </Pressable>
+          <Pressable onPress={() => router.push("/orders")} style={[styles.settingItem, { borderBottomColor: colors.border }]}>
+            <View style={styles.settingItemLeft}>
+              <Feather name="package" size={20} color={colors.foreground} />
+              <Text style={[styles.settingText, { color: colors.foreground }]}>Orders and sales</Text>
+            </View>
+            <Feather name="chevron-right" size={20} color={colors.mutedForeground} />
+          </Pressable>
           <Pressable onPress={() => router.push("/sell")} style={[styles.settingItem, { borderBottomColor: colors.border }]}>
             <View style={styles.settingItemLeft}>
               <Feather name="plus-circle" size={20} color={colors.foreground} />

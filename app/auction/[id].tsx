@@ -99,7 +99,14 @@ export default function AuctionDetailScreen() {
           {isEnded && <Text style={{ color: colors.primary, fontSize: 17, marginBottom: 12 }}>
             {isWinning ? "You won this auction!" : auction.highestBidderName ? "Winner · " + auction.highestBidderName : "Closed without bids"}
           </Text>}
+          {isEnded && auction.highestBidderId && (isWinning || auction.sellerId === user?.id) && (
+            <Pressable onPress={() => router.push({ pathname: "/orders", params: { id } })}
+              style={{ backgroundColor: colors.primary, borderRadius: 12, padding: 14, marginBottom: 14 }}>
+              <Text style={{ color: colors.background, textAlign: "center", fontWeight: "700" }}>View order</Text>
+            </Pressable>
+          )}
           <Text style={{ color: colors.mutedForeground, marginBottom: 12 }}>Listed by {auction.sellerName}</Text>
+          <Text style={{ color: colors.foreground, marginBottom: 12 }}>Cash on delivery · Pay the winning bid</Text>
           <View style={styles.metaRow}>
             <View style={[styles.pill, { backgroundColor: colors.secondary }]}>
               <Text style={[styles.pillText, { color: colors.mutedForeground }]}>{auction.condition.replace('_', ' ')}</Text>

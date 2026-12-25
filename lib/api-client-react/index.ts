@@ -97,6 +97,7 @@ export interface Notification {
 export type ListAuctionsStatus = "active" | "upcoming" | "ended";
 
 export type NotificationType =
+  | "order"
   | "outbid"
   | "auction_won"
   | "auction_ending"

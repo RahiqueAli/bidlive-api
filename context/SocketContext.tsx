@@ -26,7 +26,11 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     socket.on("connect", () => void cache.invalidateQueries());
     socket.on("auction_created", catalog);
     socket.on("bid_updated", update);
-    socket.on("auction_ended", update);
+    socket.on("auction_ended", payload => {
+      update(payload);
+      refresh("/api/orders");
+    });
+    socket.on("orders_changed", () => refresh("/api/orders"));
     socket.on("notifications_changed", () => refresh("/api/notifications"));
     return () => { socket.disconnect(); };
   }, [cache, isAuthenticated, token]);

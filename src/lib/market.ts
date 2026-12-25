@@ -10,7 +10,7 @@ export const cents = z.number().finite().min(0).max(20000000)
   .refine(n => Math.round(n * 100) / 100 === n)
   .transform(n => Math.round(n * 100));
 
-async function transaction<T>(work: (client: PoolClient) => Promise<T>) {
+export async function transaction<T>(work: (client: PoolClient) => Promise<T>) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");

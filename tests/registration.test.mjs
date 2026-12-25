@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { migrate } from "../scripts/migrations.mjs";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
@@ -41,7 +41,11 @@ test("simultaneous registrations create one account and return one conflict", {
   created = true;
   const result = await pool.query("SELECT current_schema() AS name");
   assert.equal(result.rows[0].name, schema);
-  await pool.query(await readFile(new URL("../migrations/001_market.sql", import.meta.url), "utf8"));
+  const ready = () => fetch(`http://127.0.0.1:${server.address().port}/api/readyz`);
+  assert.equal((await ready()).status, 503);
+  await migrate(pool);
+
+  assert.equal((await ready()).status, 200);
 
   const base = `http://127.0.0.1:${server.address().port}/api/auth`;
   const name = "Test Bidder";

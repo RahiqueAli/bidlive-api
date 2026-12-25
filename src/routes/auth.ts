@@ -21,6 +21,12 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
+// BidLive issues numeric subjects. Also accept their decimal string form.
+const tokenSchema = z.object({
+  sub: z.union([z.number(), z.string().regex(/^[1-9]\d*$/)])
+    .pipe(z.coerce.number().int().positive().max(2_147_483_647)),
+});
+
 function signToken(userId: number): string {
   return jwt.sign({ sub: userId }, JWT_SECRET, { expiresIn: "30d" });
 }
@@ -92,9 +98,9 @@ router.get("/me", async (req, res) => {
     return;
   }
 
-  let payload: { sub: number };
+  let userId: number;
   try {
-    payload = jwt.verify(authHeader.slice(7), JWT_SECRET) as { sub: number };
+    userId = tokenSchema.parse(jwt.verify(authHeader.slice(7), JWT_SECRET)).sub;
   } catch {
     res.status(401).json({ message: "Invalid or expired token" });
     return;
@@ -103,7 +109,7 @@ router.get("/me", async (req, res) => {
   const [user] = await db
     .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email })
     .from(usersTable)
-    .where(eq(usersTable.id, payload.sub))
+    .where(eq(usersTable.id, userId))
     .limit(1);
 
   if (!user) {

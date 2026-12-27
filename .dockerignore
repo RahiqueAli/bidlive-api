@@ -1,0 +1,9 @@
+.git
+.env*
+.expo
+**/node_modules
+dist
+web-dist
+*.log
+*.pem
+*.key

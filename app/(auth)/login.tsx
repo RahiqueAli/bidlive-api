@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { View, Text, TextInput, StyleSheet, Pressable, ImageBackground, ActivityIndicator, Alert } from "react-native";
-import { Link, router } from "expo-router";
+import { View, Text, TextInput, StyleSheet, Pressable, ImageBackground, ActivityIndicator } from "react-native";
+import { Link } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
@@ -14,16 +14,17 @@ export default function LoginScreen() {
   
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async () => {
     if (!email || !password) return;
     try {
       setLoading(true);
-      await login({ data: { email, password } });
-      router.replace("/(tabs)");
+      setError("");
+      await login({ email: email.trim(), password });
     } catch (e: any) {
-      Alert.alert("Login Failed", e?.message || "Invalid credentials");
+      setError(e?.message || "Could not connect to BidLive");
     } finally {
       setLoading(false);
     }
@@ -51,6 +52,7 @@ export default function LoginScreen() {
         </View>
 
         <View style={styles.form}>
+          {!!error && <Text accessibilityRole="alert" style={{ color: colors.destructive }}>{error}</Text>}
           <TextInput
             style={[styles.input, { backgroundColor: colors.input, color: colors.foreground }]}
             placeholder="Email"

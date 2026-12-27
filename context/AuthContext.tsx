@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { User, useGetMe, useLogin, useRegister } from "@workspace/api-client-react";
-import { router } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface AuthContextType {
   user: User | null;
@@ -18,10 +18,11 @@ const AuthContext = createContext<AuthContextType | null>(null);
 export const tokenRef = { current: null as string | null };
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const cache = useQueryClient();
   const [token, setTokenState] = useState<string | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
 
-  const { data: user, isLoading: isUserLoading, refetch } = useGetMe({
+  const { data: user, isLoading: isUserLoading } = useGetMe({
     query: {
       enabled: !!token,
       retry: false,
@@ -61,20 +62,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = async (...args: Parameters<typeof loginMutation.mutateAsync>) => {
     const res = await loginMutation.mutateAsync(...args);
     await setToken(res.token);
-    await refetch();
     return res;
   };
 
   const registerFn = async (...args: Parameters<typeof registerMutation.mutateAsync>) => {
     const res = await registerMutation.mutateAsync(...args);
     await setToken(res.token);
-    await refetch();
     return res;
   };
 
   const logout = async () => {
     await setToken(null);
-    router.replace("/(auth)/login");
+    cache.clear();
   };
 
   return (

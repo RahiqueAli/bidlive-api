@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
+    "paths": { "@/*": ["./*"] },
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "strict": true,

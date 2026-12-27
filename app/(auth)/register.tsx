@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { View, Text, TextInput, StyleSheet, Pressable, ImageBackground, ActivityIndicator, Alert } from "react-native";
-import { Link, router } from "expo-router";
+import { View, Text, TextInput, StyleSheet, Pressable, ImageBackground, ActivityIndicator } from "react-native";
+import { Link } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
@@ -15,16 +15,17 @@ export default function RegisterScreen() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleRegister = async () => {
     if (!name || !email || !password) return;
     try {
       setLoading(true);
-      await register({ data: { name, email, password } });
-      router.replace("/(tabs)");
+      setError("");
+      await register({ name: name.trim(), email: email.trim(), password });
     } catch (e: any) {
-      Alert.alert("Registration Failed", e?.message || "Could not create account");
+      setError(e?.message || "Could not connect to BidLive");
     } finally {
       setLoading(false);
     }
@@ -52,6 +53,7 @@ export default function RegisterScreen() {
         </View>
 
         <View style={styles.form}>
+          {!!error && <Text accessibilityRole="alert" style={{ color: colors.destructive }}>{error}</Text>}
           <TextInput
             style={[styles.input, { backgroundColor: colors.input, color: colors.foreground }]}
             placeholder="Name"

@@ -1,4 +1,4 @@
-import { useQuery, useMutation, UseQueryOptions } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useMutation, UseQueryOptions } from "@tanstack/react-query";
 
 // ============================================================
 // Configuration
@@ -147,21 +147,33 @@ interface ListAuctionsParams {
   limit?: number;
 }
 
-export function useListAuctions(params?: ListAuctionsParams, options?: { query?: Partial<UseQueryOptions<{ auctions: Auction[] }>> }) {
-  const searchParams = new URLSearchParams();
-  if (params?.search) searchParams.set("search", params.search);
-  if (params?.status) searchParams.set("status", params.status);
-  if (params?.category) searchParams.set("category", params.category);
-  if (params?.limit) searchParams.set("limit", String(params.limit));
+interface AuctionPage {
+  auctions: Auction[];
+  nextOffset: number | null;
+}
 
-  const qs = searchParams.toString();
-  const path = `/api/auctions${qs ? `?${qs}` : ""}`;
-
-  return useQuery<{ auctions: Auction[] }>({
+export function useListAuctions(params: ListAuctionsParams) {
+  return useInfiniteQuery({
     queryKey: ["/api/auctions", params],
+    initialPageParam: 0,
     refetchInterval: 15000,
-    queryFn: () => apiFetch<{ auctions: Auction[] }>(path),
-    ...options?.query,
+    queryFn: ({ pageParam, signal }) => {
+      const query = new URLSearchParams({ offset: String(pageParam) });
+      if (params.search) query.set("search", params.search);
+      if (params.status) query.set("status", params.status);
+      if (params.category) query.set("category", params.category);
+      if (params.limit) query.set("limit", String(params.limit));
+      return apiFetch<AuctionPage>("/api/auctions?" + query.toString(), { signal });
+    },
+    getNextPageParam: page => page.nextOffset,
+    select: ({ pages }) => {
+      // A new listing can shift offsets between requests. Keep one card per auction.
+      const items = new Map<string, Auction>();
+      for (const page of pages) {
+        for (const auction of page.auctions) items.set(auction.id, auction);
+      }
+      return Array.from(items.values());
+    },
   });
 }
 

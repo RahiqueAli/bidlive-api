@@ -40,8 +40,10 @@ router.get("/auctions", route(async (req, res) => {
       AND ($3::text IS NULL OR strpos(lower(title || ' ' || description),lower($3))>0)
     ORDER BY CASE status WHEN 'active' THEN 0 WHEN 'upcoming' THEN 1 ELSE 2 END,
       CASE WHEN status='upcoming' THEN "startTime" WHEN status='active' THEN "endTime" END,
-      "endTime" DESC, id DESC LIMIT $4 OFFSET $5`, [q.status, q.category, q.search, q.limit, q.offset]);
-  res.json({ auctions: rows });
+      "endTime" DESC, id::int DESC LIMIT $4 OFFSET $5`, [q.status, q.category, q.search, q.limit + 1, q.offset]);
+  // Fetch one extra match to avoid a count query and an empty final page.
+  const nextOffset = rows.length > q.limit ? q.offset + q.limit : null;
+  res.json({ auctions: rows.slice(0, q.limit), nextOffset });
 }));
 
 router.post("/auctions", route(async (req, res) => {

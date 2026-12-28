@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useListAuctions, useGetAuctionStats, ListAuctionsStatus, useGetWishlist, useAddToWishlist, useRemoveFromWishlist } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Feather } from "@expo/vector-icons";
+import { AuctionPageFooter } from "@/components/AuctionPageFooter";
 import { AuctionCard } from "@/components/AuctionCard";
 import { useColors } from "@/hooks/useColors";
 
@@ -33,7 +34,8 @@ export default function HomeScreen() {
     limit: 20,
   };
 
-  const { data, isLoading, isError, refetch, isRefetching } = useListAuctions(queryParams);
+  const catalog = useListAuctions(queryParams);
+  const { data, isLoading, isError, refetch, isRefetching } = catalog;
   const { data: wishlistItems } = useGetWishlist();
   
   const addWishlist = useAddToWishlist();
@@ -133,7 +135,7 @@ export default function HomeScreen() {
         )}
       </View>
 
-      {isError ? (
+      {isError && !data ? (
         <Pressable onPress={() => refetch()} style={styles.center}>
           <Text style={{ color: colors.primary }}>Could not load auctions. Tap to retry.</Text>
         </Pressable>
@@ -143,7 +145,9 @@ export default function HomeScreen() {
         </View>
       ) : (
         <FlatList
-          data={data?.auctions || []}
+          key={JSON.stringify(queryParams)}
+          data={data || []}
+          ListFooterComponent={<AuctionPageFooter catalog={catalog} />}
           keyExtractor={item => item.id}
           contentContainerStyle={[styles.list, { paddingBottom: 100 }]}
           refreshControl={

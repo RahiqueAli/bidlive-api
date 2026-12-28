@@ -85,6 +85,18 @@ test("auction lifecycle with competing bidders, private alerts and live updates"
   const list = await request(a, "/auctions?search=film&status=active&category=Cameras");
   assert.deepEqual(list.auctions.map(x => x.id), [id]);
   assert.equal((await request(a, "/auctions/stats")).activeAuctions, 1);
+  await t.test("pages retain filters and stop on an exact page boundary", async () => {
+    const base = "/auctions?search=film&category=Cameras&limit=1";
+    const firstPage = await request(a, base);
+    assert.deepEqual(firstPage.auctions.map(row => row.id), [id]);
+    assert.equal(firstPage.nextOffset, 1);
+    const secondPage = await request(a, base + "&offset=" + firstPage.nextOffset);
+    assert.deepEqual(secondPage.auctions.map(row => row.id), [upcoming.id]);
+    assert.equal(secondPage.nextOffset, null);
+    assert.equal((await request(a, base + "&status=active")).nextOffset, null);
+    assert.deepEqual(await request(a, base + "&offset=2"), { auctions: [], nextOffset: null });
+    await request(a, base + "&offset=-1", undefined, 400);
+  });
   await request(a, "/auctions/" + upcoming.id + "/bids", { amount: 30 }, 409);
   await request(seller, bid, { amount: 30 }, 403);
   await request(a, bid, { amount: 21.24 }, 409);

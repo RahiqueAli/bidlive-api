@@ -30,7 +30,9 @@ export function BidModal({ visible, onClose, currentBid, onPlaceBid, isLoading, 
   };
 
   const handleQuickBid = (increment: number) => {
-    onPlaceBid(Math.round((currentBid + increment) * 100) / 100);
+    const handleQuickBid = (increment: number) => {
+  setAmount(String(Math.round((currentBid + increment) * 100) / 100));
+};
   };
 
   return (
